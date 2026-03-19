@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Маркетплейс услуг • Запись</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #f0f0f0; margin:0; padding:10px; }
+    .company { font-size:20px; font-weight:bold; color:#0088cc; }
+    .service-card { background:white; padding:15px; margin:10px 0; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,0.1); }
+    .calendar { display:flex; flex-wrap:wrap; gap:5px; }
+    .slot { padding:10px; background:#e0f0ff; border-radius:8px; cursor:pointer; }
+    .slot.selected { background:#0088cc; color:white; }
+  </style>
+</head>
+<body>
+
+<h2 class="company" id="companyName">Салон красоты «Гламур»</h2>
+
+<!-- Вкладки -->
+<button onclick="tab(1)">Услуги</button>
+<button onclick="tab(2)">Календарь</button>
+
+<div id="tab1">
+  <h3>Выберите услугу</h3>
+  <div class="service-card" onclick="selectService(1)">💇‍♀️ Стрижка + укладка — 2500 ₽</div>
+  <div class="service-card" onclick="selectService(2)">💅 Маникюр + дизайн — 1800 ₽</div>
+  <div class="service-card" onclick="selectService(3)">🧖‍♀️ Массаж лица 60 мин — 3500 ₽</div>
+</div>
+
+<div id="tab2" style="display:none">
+  <h3>Выберите дату и время</h3>
+  <input type="date" id="date" value="2026-03-25" onchange="loadSlots()">
+  <div class="calendar" id="slots"></div>
+</div>
+
+<!-- Главная кнопка Telegram -->
+<button id="mainBtn" style="display:none; width:100%; padding:15px; background:#0088cc; color:white; border:none; border-radius:12px; font-size:18px;">
+  Записаться на 15:30 • 2500 ₽
+</button>
+
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+tg.setHeaderColor("#0088cc");
+
+// Получаем параметр компании из ссылки (startapp)
+const company = tg.initDataUnsafe.start_param || "salon1";
+const companies = {
+  salon1: "Салон красоты «Гламур»",
+  auto2: "Автосервис «Колесо»",
+  fitness3: "Фитнес-клуб «Energy»"
+};
+document.getElementById("companyName").textContent = companies[company] || "Маркетплейс услуг";
+
+function tab(n) {
+  document.getElementById("tab1").style.display = n===1 ? "block" : "none";
+  document.getElementById("tab2").style.display = n===2 ? "block" : "none";
+  if(n===2) loadSlots();
+}
+
+let selectedService = "";
+function selectService(id) {
+  selectedService = id;
+  document.getElementById("mainBtn").style.display = "block";
+  tab(2);
+}
+
+function loadSlots() {
+  const slotsDiv = document.getElementById("slots");
+  slotsDiv.innerHTML = `
+    <div class="slot" onclick="chooseTime(this)">10:00</div>
+    <div class="slot" onclick="chooseTime(this)">11:30</div>
+    <div class="slot" onclick="chooseTime(this)">14:00</div>
+    <div class="slot" onclick="chooseTime(this)">15:30</div>
+    <div class="slot" onclick="chooseTime(this)">17:00</div>
+  `;
+}
+
+function chooseTime(el) {
+  document.querySelectorAll(".slot").forEach(s => s.classList.remove("selected"));
+  el.classList.add("selected");
+  document.getElementById("mainBtn").textContent = `Записаться на ${el.textContent} • 2500 ₽`;
+}
+
+// Клик по главной кнопке
+document.getElementById("mainBtn").addEventListener("click", () => {
+  tg.showAlert("✅ Запись подтверждена! Мастер свяжется с вами в течение 5 минут.");
+  tg.sendData(JSON.stringify({company, service: selectedService, time: "15:30", date: "2026-03-25"}));
+  // Здесь можно отправить на твой backend
+});
+</script>
+
+</body>
+</html>
